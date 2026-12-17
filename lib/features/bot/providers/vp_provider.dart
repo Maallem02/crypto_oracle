@@ -12,7 +12,9 @@ import '../../../core/network/dio_client.dart';
 // save() à POST /trading/vp/settings. Le backend valide tout (lot minimum et
 // pas du broker, bornes) et applique au scan suivant, sans redémarrage.
 
-const vpSetupKeys = ['poc_bounce', 'va_reversal', 'va_breakout'];
+// 'copilot' (08/11) : chaque alerte du co-pilote tradée sur le compte démo, sorties du test.
+// 'lvn' (14/12) : chaque alerte LVN du co-pilote tradée sur le compte démo, sorties du test.
+const vpSetupKeys = ['copilot', 'lvn', 'poc_bounce', 'va_reversal', 'va_breakout'];
 
 class LotRule {
   final double minLot, lotStep, maxLot;

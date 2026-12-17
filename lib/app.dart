@@ -11,6 +11,7 @@ import 'features/bot/providers/scalp_provider.dart';
 import 'features/bot/providers/vp_provider.dart';
 import 'features/bot/providers/dt_provider.dart';
 import 'features/bot/providers/dts_provider.dart';
+import 'features/bot/providers/cp_provider.dart';
 import 'features/dashboard/providers/market_provider.dart';
 import 'features/auth/screens/login_screen.dart';
 import 'features/auth/screens/register_screen.dart';
@@ -85,14 +86,30 @@ class _MainShellState extends ConsumerState<MainShell> {
     ref.read(vpProvider.notifier).refresh();
     ref.read(dtProvider.notifier).refresh();
     ref.read(dtsProvider.notifier).refresh();
+    ref.read(cpProvider.notifier).refresh();
     ref.read(botProvider.notifier).refreshAccount();
     if (_index == 0) ref.invalidate(marketsProvider);   // prix CoinGecko : écran visible seulement
   }
 
   @override
   Widget build(BuildContext context) {
+    // Alertes du co-pilote VP en attente : bandeau sur tous les écrans, sauf
+    // quand l'onglet Co-pilot est déjà affiché (il montre les alertes lui-même).
+    final pending = ref.watch(cpProvider.select((s) => s.pending));
+    final onCopilot = _index == 2 && ref.watch(botTabProvider) == 0;
     return Scaffold(
-      body: _screens[_index],
+      body: Column(children: [
+        if (pending.isNotEmpty && !onCopilot) _CpAlertBanner(
+          pending: pending,
+          onOpen: () {
+            ref.read(botTabProvider.notifier).state = 0;
+            setState(() => _index = 2);
+          },
+        ),
+        // le bandeau occupe déjà la zone de la barre d'état : l'écran dessous ne la réserve pas une 2e fois
+        Expanded(child: MediaQuery.removePadding(
+          context: context, removeTop: pending.isNotEmpty && !onCopilot, child: _screens[_index])),
+      ]),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _index,
         onTap: (i) => setState(() => _index = i),
@@ -104,6 +121,41 @@ class _MainShellState extends ConsumerState<MainShell> {
           BottomNavigationBarItem(icon: Icon(Icons.analytics), label: 'SMC'),
           BottomNavigationBarItem(icon: Icon(Icons.smart_toy), label: 'Bot'),
         ],
+      ),
+    );
+  }
+}
+
+class _CpAlertBanner extends StatelessWidget {
+  final List<Map<String, dynamic>> pending;
+  final VoidCallback onOpen;
+  const _CpAlertBanner({required this.pending, required this.onOpen});
+
+  @override
+  Widget build(BuildContext context) {
+    final a = pending.first;
+    final buy = a['side'] == 'buy';
+    final left = ((a['expires_ts'] as int) - DateTime.now().millisecondsSinceEpoch ~/ 1000) ~/ 60;
+    return Material(
+      color: (buy ? AppColors.success : AppColors.error).withValues(alpha: 0.18),
+      child: SafeArea(
+        bottom: false,
+        child: InkWell(
+          onTap: onOpen,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(children: [
+              const Text('🎯', style: TextStyle(fontSize: 18)),
+              const SizedBox(width: 10),
+              Expanded(child: Text(
+                '${a['label']} ${buy ? 'BUY at' : 'SELL at'} '
+                '${a['setup'] == 'lvn' ? 'LVN' : (buy ? 'VAL' : 'VAH')} — ${left < 0 ? 0 : left} min to answer'
+                '${pending.length > 1 ? ' (+${pending.length - 1} more)' : ''}',
+                style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13))),
+              TextButton(onPressed: onOpen, child: const Text('OPEN')),
+            ]),
+          ),
+        ),
       ),
     );
   }

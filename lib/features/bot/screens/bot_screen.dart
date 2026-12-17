@@ -6,6 +6,9 @@ import 'scalp_screen.dart';
 import 'vp_screen.dart';
 import 'dt_screen.dart';
 import 'dts_screen.dart';
+import 'cp_screen.dart';
+import 'pf_screen.dart';
+import '../providers/cp_provider.dart';
 
 class BotScreen extends ConsumerStatefulWidget {
   const BotScreen({super.key});
@@ -20,9 +23,16 @@ class _BotScreenState extends ConsumerState<BotScreen>
   @override
   void initState() {
     super.initState();
-    // 3e onglet : bot Volume Profile ; 4e : bot Daily Trend — indépendants du bot Scalping
-    // 5e : Daily Trend SPOT sur le testnet Binance (petit capital)
-    _tabs = TabController(length: 5, vsync: this);
+    // 1er onglet : co-pilote VP (alertes, aucun ordre — 2026-11-01) ; puis bot normal, Scalping,
+    // bot Volume Profile, bot Daily Trend, Daily Trend SPOT (testnet Binance) — tous indépendants.
+    // L'onglet affiché est partagé (botTabProvider) : le bandeau d'alerte de MainShell ouvre le co-pilote.
+    // Dernier onglet (17/11) : enregistreur pump.fun — données seulement, aucun ordre.
+    _tabs = TabController(length: 7, vsync: this, initialIndex: ref.read(botTabProvider));
+    _tabs.addListener(() {
+      if (!_tabs.indexIsChanging && ref.read(botTabProvider) != _tabs.index) {
+        ref.read(botTabProvider.notifier).state = _tabs.index;
+      }
+    });
   }
 
   @override
@@ -31,6 +41,7 @@ class _BotScreenState extends ConsumerState<BotScreen>
   @override
   Widget build(BuildContext context) {
     final botState = ref.watch(botProvider);
+    ref.listen<int>(botTabProvider, (_, next) { if (_tabs.index != next) _tabs.animateTo(next); });
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -46,22 +57,26 @@ class _BotScreenState extends ConsumerState<BotScreen>
           unselectedLabelColor: AppColors.textSecondary,
           isScrollable: true,
           tabs: const [
+            Tab(text: '🎯 Co-pilot'),
             Tab(text: 'Normal Bot'),
             Tab(text: '⚡ Scalping'),
             Tab(text: '📊 Vol. Profile'),
             Tab(text: '📈 Daily Trend'),
             Tab(text: '🧪 DT Spot'),
+            Tab(text: '💊 Pump.fun'),
           ],
         ),
       ),
       body: TabBarView(
         controller: _tabs,
         children: [
+          const CpScreen(),
           _NormalBotBody(botState: botState),
           const ScalpScreen(),
           const VpScreen(),
           const DtScreen(),
           const DtsScreen(),
+          const PfScreen(),
         ],
       ),
     );

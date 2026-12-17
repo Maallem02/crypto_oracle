@@ -11,6 +11,8 @@ import '../../../widgets/expectancy_card.dart';
 // trades. Rien ici ne lit ni ne modifie l'état du bot Scalping.
 
 const _setupNames = {
+  'copilot':     'Co-pilot (BTC + gold)',
+  'lvn':         'LVN fade (BTC + gold)',
   'poc_bounce':  'POC bounce',
   'va_reversal': 'Value-area re-entry',
   'va_breakout': 'Breakout',
@@ -470,11 +472,18 @@ class _VpSettingsCard extends StatelessWidget {
             Expanded(child: Text(_setupNames[key] ?? key,
               style: const TextStyle(color: AppColors.textPrimary, fontSize: 13))),
             Switch(
-              value: s.setups[key] ?? true,
+              value: s.setups[key] ?? !(key == 'copilot' || key == 'lvn'),
               activeThumbColor: AppColors.primary,
               onChanged: s.busy ? null : (_) => ntf.toggleSetup(key),
             ),
           ]),
+        const Text('Co-pilot: every co-pilot alert is traded here with the test rules — alert stop, '
+          'target POC, closed after 24 h. Your Take / Skip does not change it, and the news, spread '
+          'and edge filters above do not apply. Lot: risk per trade, or the smallest lot when even '
+          'that risks more (up to the risk cap).\n'
+          'LVN fade: every co-pilot LVN alert is traded the same way — alert stop, target the HVN, closed '
+          'after 24 h. Tested on 14/12: −0.11R per trade over 7 years (20% winners).',
+          style: TextStyle(color: AppColors.textHint, fontSize: 10)),
 
         const SizedBox(height: 4),
         const Text('Trading hours: 24/7 while the market is open  ·  Exits: fixed stop, target 2R',
