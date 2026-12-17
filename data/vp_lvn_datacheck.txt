@@ -1,0 +1,20 @@
+rules sha256 c75d6d6ce716d93f1ae278cbb8c54230dd335b02b8c44750f6440a4e29d1ade6
+BTC: 3,732,772 1m bars 01/09/2019 -> 07/10/2026, data days 2594, gaps > 5 min 17, zero-volume bars 214
+   5-day profile: 2579 days, HVN/day mean 2.60, LVN/day mean 0.79, days with >= 1 LVN 56%
+      candidate signals rule F: 2106
+      candidate signals rule A: 1290
+      candidate signals rule F touch: 4457
+   1-day profile: 2579 days, HVN/day mean 1.60, LVN/day mean 0.28, days with >= 1 LVN 24%
+ETH: 1,588,320 1m bars 01/10/2023 -> 07/10/2026, data days 1103, gaps > 5 min 0, zero-volume bars 0
+   5-day profile: 1088 days, HVN/day mean 2.73, LVN/day mean 0.76, days with >= 1 LVN 53%
+      candidate signals rule F: 876
+      candidate signals rule A: 574
+      candidate signals rule F touch: 1838
+   1-day profile: 1088 days, HVN/day mean 1.63, LVN/day mean 0.28, days with >= 1 LVN 24%
+XAU: 1,749,000 1m bars 02/01/2022 -> 14/12/2026, data days 1448, gaps > 5 min 1294, zero-volume bars 0
+   5-day profile: 1433 days, HVN/day mean 2.81, LVN/day mean 0.81, days with >= 1 LVN 57%
+      candidate signals rule F: 1289
+      candidate signals rule A: 801
+      candidate signals rule F touch: 2694
+   1-day profile: 1433 days, HVN/day mean 1.68, LVN/day mean 0.32, days with >= 1 LVN 28%
+exit 0

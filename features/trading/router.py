@@ -3965,6 +3965,100 @@ def post_dt_settings(patch: dict):
         raise HTTPException(status_code=400, detail=str(e))
 
 
+# ── Co-pilote Volume Profile — alertes seulement, AUCUN ordre (2026-11-01) ───
+# Configurations VAH / VAL confirmées en M15 sur BTC et l'or, décision prise /
+# passée de l'utilisateur enregistrée avec le graphique (features/vp_copilot).
+@router.get("/cp/status")
+def get_cp_status():
+    from features.vp_copilot.runner import cp_status
+    return cp_status()
+
+
+@router.post("/cp/start")
+def start_cp():
+    from features.vp_copilot.runner import set_enabled
+    return set_enabled(True)
+
+
+@router.post("/cp/stop")
+def stop_cp():
+    from features.vp_copilot.runner import set_enabled
+    return set_enabled(False)
+
+
+@router.post("/cp/settings")
+def post_cp_settings(patch: dict):
+    """symbols (BTC / XAUUSD), risk_pct (0.1-2 %), balance_usd (solde du compte
+    réel, pour la taille conseillée). Tout ou rien."""
+    from features.vp_copilot.runner import SettingsError, update_settings
+    try:
+        return update_settings(patch)
+    except SettingsError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/cp/decide")
+def post_cp_decide(body: dict):
+    """{id, decision: take|skip, reasons: [...], note} — une seule réponse par
+    alerte, dans les 30 min suivant la clôture de la bougie."""
+    from features.vp_copilot.runner import SettingsError, decide
+    try:
+        return decide(int(body.get("id", 0)), body.get("decision"), body.get("reasons"), body.get("note"))
+    except (SettingsError, TypeError, ValueError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/cp/result")
+def post_cp_result(body: dict):
+    """{id, profit_usd} : résultat réel d'une alerte prise (négatif = perte)."""
+    from features.vp_copilot.runner import SettingsError, set_result
+    try:
+        return set_result(int(body.get("id", 0)), body.get("profit_usd"))
+    except (SettingsError, TypeError, ValueError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.get("/cp/alerts")
+def get_cp_alerts(limit: int = 30):
+    from features.vp_copilot.runner import cp_alerts
+    return cp_alerts(limit)
+
+
+@router.get("/cp/alert/{alert_id}")
+def get_cp_alert(alert_id: int):
+    from features.vp_copilot.runner import cp_alert
+    a = cp_alert(alert_id)
+    if a is None:
+        raise HTTPException(status_code=404, detail=f"alert #{alert_id} not found")
+    return a
+
+
+@router.post("/cp/telegram/link")
+def post_cp_tg_link(body: dict | None = None):
+    """{app_url?} : relie le téléphone qui vient d'écrire au bot (TELEGRAM_BOT_TOKEN
+    dans .env) ; app_url = lien « Open the app » ajouté aux alertes."""
+    from features.vp_copilot.runner import SettingsError, tg_link
+    try:
+        return tg_link((body or {}).get("app_url"))
+    except SettingsError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/cp/telegram/test")
+def post_cp_tg_test():
+    from features.vp_copilot.runner import SettingsError, tg_test
+    try:
+        return tg_test()
+    except SettingsError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/cp/telegram/unlink")
+def post_cp_tg_unlink():
+    from features.vp_copilot.runner import tg_unlink
+    return tg_unlink()
+
+
 @router.get("/scalping/scan-log")
 def get_scan_log(limit: int = 50):
     """Last N scan rejections — shows exactly why each signal was blocked."""

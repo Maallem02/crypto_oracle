@@ -1,0 +1,59 @@
+VP HVN/LVN test, run 14/12/2026 01:10 UTC, rules sha256 c75d6d6ce716d93f1ae278cbb8c54230dd335b02b8c44750f6440a4e29d1ade6
+==============================================================================================================
+
+RULE F: fade at the LVN, target the HVN it came from
+  REGISTERED (5-day profile, HVN target, costs x1)
+    all symbols                   1460 trades, win 19.7%, avg -0.112R, total   -163.4R  (97.5% -0.240..+0.026)
+    BTC                            706 trades, win 20.3%, avg -0.099R, total    -70.2R  (97.5% -0.272..+0.083)
+    ETH                            308 trades, win 18.2%, avg -0.113R, total    -34.8R  (97.5% -0.385..+0.239)
+    XAU                            446 trades, win 20.0%, avg -0.131R, total    -58.4R  (97.5% -0.343..+0.102)
+    first half (to 07/05/2024)     730 trades, win 19.9%, avg -0.214R, total   -156.3R
+    second half                    730 trades, win 19.6%, avg -0.010R, total     -7.2R
+    costs doubled                 1460 trades, win 18.4%, avg -0.248R, total   -361.6R
+      2019                          18 trades, win 22.2%, avg +0.515R, total     +9.3R
+      2020                          78 trades, win 23.1%, avg -0.105R, total     -8.2R
+      2021                         127 trades, win 18.9%, avg -0.251R, total    -31.9R
+      2022                         190 trades, win 20.5%, avg -0.194R, total    -36.8R
+      2023                         219 trades, win 21.5%, avg -0.201R, total    -44.0R
+      2024                         293 trades, win 16.7%, avg -0.181R, total    -53.2R
+      2025                         291 trades, win 16.5%, avg -0.274R, total    -79.6R
+      2026                         244 trades, win 24.2%, avg +0.332R, total    +81.0R
+  INFORMATION ONLY
+    1-day profile                  935 trades, win 23.3%, avg -0.070R, total    -65.7R
+    fixed 2R target               1460 trades, win 30.5%, avg -0.087R, total   -127.5R
+    entered at the touch          1856 trades, win 21.2%, avg -0.091R, total   -168.1R
+  CRITERIA
+    1 avg > 0, 97.5% interval above 0        NO
+    2 both halves > 0                        NO
+    3 every symbol with >= 100 trades > 0    NO
+    4 costs doubled > 0                      NO
+    5 at least 200 trades                    yes
+  -> rule F: FAIL
+
+RULE A: accepted past the LVN, target the next HVN
+  REGISTERED (5-day profile, HVN target, costs x1)
+    all symbols                   1415 trades, win 19.9%, avg -0.069R, total    -97.9R  (97.5% -0.221..+0.097)
+    BTC                            679 trades, win 20.5%, avg +0.063R, total    +43.0R  (97.5% -0.190..+0.344)
+    ETH                            308 trades, win 16.9%, avg -0.323R, total    -99.4R  (97.5% -0.533..-0.083)
+    XAU                            428 trades, win 21.0%, avg -0.097R, total    -41.6R  (97.5% -0.354..+0.222)
+    first half (to 24/05/2024)     708 trades, win 18.9%, avg -0.140R, total    -99.3R
+    second half                    707 trades, win 20.8%, avg +0.002R, total     +1.4R
+    costs doubled                 1415 trades, win 19.0%, avg -0.170R, total   -240.6R
+      2019                          18 trades, win 16.7%, avg -0.433R, total     -7.8R
+      2020                          79 trades, win 15.2%, avg -0.525R, total    -41.5R
+      2021                         120 trades, win 21.7%, avg +0.158R, total    +19.0R
+      2022                         168 trades, win 22.6%, avg +0.014R, total     +2.3R
+      2023                         201 trades, win 18.9%, avg -0.070R, total    -14.1R
+      2024                         283 trades, win 14.8%, avg -0.341R, total    -96.5R
+      2025                         294 trades, win 22.1%, avg -0.104R, total    -30.7R
+      2026                         252 trades, win 22.6%, avg +0.283R, total    +71.4R
+  INFORMATION ONLY
+    1-day profile                  836 trades, win 20.1%, avg -0.177R, total   -148.0R
+    fixed 2R target               1415 trades, win 29.4%, avg -0.119R, total   -168.4R
+  CRITERIA
+    1 avg > 0, 97.5% interval above 0        NO
+    2 both halves > 0                        NO
+    3 every symbol with >= 100 trades > 0    NO
+    4 costs doubled > 0                      NO
+    5 at least 200 trades                    yes
+  -> rule A: FAIL

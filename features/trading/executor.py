@@ -156,6 +156,7 @@ def place_trade(
     keep_sl:      bool  = False,         # True = SL structurel conservé (bot Volume Profile)
     rr:           float | None = None,   # avec keep_sl : objectif = rr x risque réel
     max_per_symbol: int = 1,             # bot Volume Profile seulement (réglage de l'app)
+    keep_tp:      bool  = False,         # avec keep_sl : objectif gardé au NIVEAU tp1 (POC du co-pilote)
 ) -> dict:
 
     _mt5_init()
@@ -285,13 +286,19 @@ def place_trade(
                 "success": False,
                 "reason": f"Prix déjà au-delà du stop structurel (SL={sl} live={price})",
             }
-        _rr = rr if rr else (original_reward / original_risk)
-        tp1 = round(price + _rr * live_risk, 5) if action == 'buy' \
-            else round(price - _rr * live_risk, 5)
+        if keep_tp:
+            # setups du co-pilote (2026-11-08) : l'objectif est un NIVEAU (le POC),
+            # comme le stop — rien n'est recalculé depuis le prix d'exécution
+            tp1 = round(tp1, 5)
+            _rr = abs(tp1 - price) / live_risk
+        else:
+            _rr = rr if rr else (original_reward / original_risk)
+            tp1 = round(price + _rr * live_risk, 5) if action == 'buy' \
+                else round(price - _rr * live_risk, 5)
         sl = round(sl, 5)
         print(
             f"[STRUCT-SL] {symbol} {action} | signal_close={entry} live={price} | "
-            f"SL kept at {sl} (risk {live_risk:.5f}) TP={tp1} ({_rr:g}R)"
+            f"SL kept at {sl} (risk {live_risk:.5f}) TP={tp1} ({_rr:.2f}R)"
         )
 
     # Recalculer SL/TP depuis le prix d'exécution → trade toujours "frais"

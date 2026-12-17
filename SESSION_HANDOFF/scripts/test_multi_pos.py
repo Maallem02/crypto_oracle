@@ -81,8 +81,8 @@ R.place_trade = fake_place
 
 
 def scan(direction, open_types, max_pos, same):
-    positions[:] = [NS(magic=234100, type=t) for t in open_types] + [NS(magic=234000, type=0),
-                                                                    NS(magic=0, type=0)]
+    positions[:] = [NS(magic=234100, type=t, comment="VP-REV") for t in open_types] + [NS(magic=234000, type=0, comment=""),
+                                                                                      NS(magic=0, type=0, comment="")]
     R.vp_state["settings"].update(max_per_symbol=max_pos, same_direction=same)
     sig_dir["d"] = direction
     placed.clear(); logged.clear()

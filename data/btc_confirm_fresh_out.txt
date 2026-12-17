@@ -1,0 +1,47 @@
+ (written before the old data was downloaded or looked at)
+  Rule     exactly as in vp_walkforward_study.py, BTC:
+           previous UTC day profile (production compute_profile, 60 rows, 70%, weighted by
+           Binance trade count); M15 candles, A = ATR(14) M15;
+           CONFIRM setup: SELL when the candle's high >= VAH - 0.25 A, POC < close <= VAH, and it
+           is a bearish rejection (red, upper wick >= 50% of range, range >= 0.2 A) or a bearish
+           engulfing; BUY = the mirror at VAL; stop beyond the extreme of the last 2 candles
+           + 0.1 A, only if 0.25-4 A away; filter: spread < 10% of the stop;
+           target 3R, no breakeven, 96 h max; entry at the confirmation close; buys pay the
+           spread at entry, sells at exit; stop first when both share a minute; gaps fill at the
+           open; one position at a time.
+  Costs    0.0119% of price per round trip (the same as every BTC study), x1.5 for P4.
+  Period   01/10/2019 -> 30/09/2023, halves split at 01/10/2021.
+  PASS only if ALL hold:
+           P1 at least 200 trades
+           P2 average R > 0 with the 90% bootstrap range above 0
+           P3 total R positive in BOTH halves
+           P4 average R still > 0 with costs x 1.5
+  Information only (not used to pass): the other BTC choice of the walk-forward
+           (re-entry + confirm, first per edge, 3R, breakeven at +1R); confirm with no filter;
+           the live VP settings (re-entry + POC bounce, spread + first, 2R); results by year.
+==============================================================================================================
+data: 2,144,452 M1 bars 01/09/2019 -> 30/09/2023 23:59, gaps > 5 min: 17
+6709 signals (va_reversal 1992, poc_bounce 697, va_breakout 824, confirm 3196)
+
+REGISTERED RULE: confirm, spread < 10%, 3R
+  all: 1727 trades, avg -0.002R (90% range -0.071..+0.066), total -4.1R, win 25%, max DD -77.0R
+    10/2019-09/2021: 856 trades, avg +0.045R (90% range -0.053..+0.147), total +38.9R, win 26%, max DD -35.0R
+    10/2021-09/2023: 871 trades, avg -0.049R (90% range -0.146..+0.047), total -43.0R, win 24%, max DD -77.0R
+  costs x1.5: 1720 trades, avg -0.024R (90% range -0.090..+0.045), total -41.1R, win 25%, max DD -95.9R
+    2019: 85 trades, avg -0.012R (90% range -0.294..+0.318), total -1.0R, win 25%, max DD -12.0R
+    2020: 434 trades, avg +0.036R (90% range -0.098..+0.176), total +15.8R, win 26%, max DD -35.0R
+    2021: 457 trades, avg +0.027R (90% range -0.105..+0.158), total +12.1R, win 26%, max DD -25.0R
+    2022: 447 trades, avg -0.034R (90% range -0.168..+0.101), total -15.0R, win 24%, max DD -42.0R
+    2023: 304 trades, avg -0.053R (90% range -0.211..+0.118), total -16.0R, win 24%, max DD -46.0R
+
+INFORMATION ONLY
+  re-entry + confirm, first per edge, 3R, BE@1R: 1413 trades, avg -0.017R (90% range -0.078..+0.045), total -23.7R, win 17%, max DD -77.0R
+  confirm, no filter, 3R: 1774 trades, avg +0.005R (90% range -0.062..+0.071), total +8.9R, win 25%, max DD -74.0R
+  live VP settings (re-entry+POC, spread+first, 2R): 1092 trades, avg +0.009R (90% range -0.065..+0.079), total +9.4R, win 34%, max DD -60.0R
+
+CRITERIA (written before the data was downloaded)
+  P1 >= 200 trades               yes
+  P2 avg > 0, range above 0      NO
+  P3 both halves positive        NO
+  P4 costs x1.5 still positive   NO
+  -> FAIL

@@ -1,0 +1,67 @@
+ (written before the funding data was downloaded or looked at)
+  Position per coin: long spot + short perpetual, same number of coins. The short leg uses 2x
+           (margin = 50% of its size), so size = capital / 1.5. Capital 50% BTC, 50% ETH, two
+           separate sub-accounts (no transfers between them).
+  Funding  Binance's actual history (8 h, or 4 h when Binance changed it), received when > 0,
+           paid when < 0, on coins held x that event's mark price (perp close if missing).
+           A position opened at a daily close does not get the funding of that same instant.
+  Prices   UTC daily closes of Binance spot and perpetual; every trade at the close.
+  Rule S2 (the registered one): each day, trailing 7-day funding annualised (sum x 365 / 7).
+           Open when it is > 8% per year; close when it is < 0%. While closed the money sits in
+           USDT earning nothing.
+  Upkeep   when spot has moved more than 20% since the last resize, resize to equity / 1.5
+           (fees on the coins traded). Liquidation check every day on the perpetual's daily high
+           against the short leg's margin (maintenance 0.5%): if hit, that margin is lost, the
+           event is counted, and the position is reopened at the close if the rule allows.
+  Costs    spot taker 0.10%, futures taker 0.05%, + 0.02% slippage per leg on every trade.
+  Period   01/01/2020 -> last day with both spot and perpetual data; halves split 01/06/2023.
+  PASS only if ALL hold (BTC + ETH portfolio):
+           F1 net return on TOTAL capital >= 5% per year (the USDT savings / T-bill alternative)
+           F2 positive in both halves
+           F3 at least 5 of the 7 calendar years 2020-2026 positive
+           F4 worst drawdown of the equity <= 10%
+           F5 with costs x 1.5 still >= 3% per year
+           F6 no liquidation
+  Information only: S1 = always open; each coin alone; funding by year; the last 12 months;
+           dollars for $200 and $1,000; the smallest capital Binance's minimum sizes allow.
+==============================================================================================================
+BTC: 2602 common days 08/09/2019 -> 22/10/2026, 7811 funding events
+ETH: 2522 common days 27/11/2019 -> 22/10/2026, 7577 funding events
+
+FUNDING PAID TO SHORTS, annualised average by year (before any cost)
+  BTC: 2020 +17.2%  2021 +30.6%  2022  +4.2%  2023  +7.9%  2024 +11.9%  2025  +5.1%  2026  +3.0%   | days with negative funding 12%
+  ETH: 2020 +27.4%  2021 +37.5%  2022  +0.8%  2023  +8.3%  2024 +12.9%  2025  +4.9%  2026  +2.0%   | days with negative funding 12%
+
+REGISTERED RULE S2 (open when 7-day funding > 8%/yr, close below 0), BTC + ETH 50/50
+  whole period:  +6.69%/yr, total   +55.4%, worst drop  -8.93%; liquidations 1; BTC 29 trades, open 73% of days, ETH 25 trades, open 70% of days
+  01/2020-05/2023:  +9.30%/yr, total   +35.4%, worst drop  -8.93%
+  06/2023-end:      +4.07%/yr, total   +14.5%, worst drop  -0.26%
+  by year: 2020 +6.0%  2021 +25.2%  2022 +0.1%  2023 +4.9%  2024 +8.1%  2025 +2.4%  2026 +0.7%
+  costs x1.5:  +6.34%/yr, total   +52.0%, worst drop  -8.99%
+  last 12 months:  +0.76%/yr, total    +0.8%, worst drop  -0.15%
+  $200: about $13 per year on average; last 12 months $+2
+  $1000: about $67 per year on average; last 12 months $+8
+
+INFORMATION ONLY
+  S1 always open, BTC + ETH:  +7.38%/yr, total   +62.4%, worst drop  -9.09%
+  BTC alone, S2:  +7.24%/yr, total   +61.0%, worst drop  -0.99% | S1:  +7.98%/yr, total   +68.7%, worst drop  -1.64%
+  ETH alone, S2:  +6.13%/yr, total   +49.9%, worst drop -16.88% | S1:  +6.76%/yr, total   +56.2%, worst drop -16.88%
+  BTC: smallest perpetual order 0.001 BTC = $81 -> smallest capital for this setup about $122
+  ETH: smallest perpetual order 0.009 ETH = $22 -> smallest capital for this setup about $32
+
+CRITERIA (written before the data was downloaded)
+  F1 >= 5% per year                yes
+  F2 both halves positive          yes
+  F3 >= 5 of 7 years positive      yes
+  F4 worst drop <= 10%             yes
+  F5 costs x1.5 >= 3% per year     yes
+  F6 no liquidation                NO
+  -> FAIL
+
+CORRECTION (declared AFTER the run): the only liquidation was ETH on 13/03/2020, when the
+perpetual's last price printed a $323 wick while ETH traded ~$110-134. Binance liquidates on the
+MARK price (an index of spot exchanges), whose high that day was ~$139. Same rule, mark-price check:
+  whole period:  +8.06%/yr, total   +69.6%, worst drop  -1.03%; liquidations 0
+  halves: +12.13%/yr, total   +47.8%, worst drop  -1.03% |  +4.07%/yr, total   +14.5%, worst drop  -0.26%
+  by year: 2020 +15.5%  2021 +25.4%  2022 +0.1%  2023 +4.9%  2024 +8.1%  2025 +2.4%  2026 +0.7%
+  costs x1.5:  +7.70%/yr, total   +65.8%, worst drop  -1.13%

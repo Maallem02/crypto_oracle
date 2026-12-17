@@ -1,15 +1,15 @@
 {
   "scoring_weights": {
-    "rsi": 9.4,
-    "stoch": 13.9,
-    "adx": 11.1,
-    "lg_strength": 2.0,
-    "rr_ratio": 1.0,
-    "atr_ratio": 4.0,
-    "pd_pct": 6.2,
-    "htf": 9.8,
-    "structure": 13.1,
-    "pd_zone": 1.4
+    "rsi": 9.0,
+    "stoch": 11.0,
+    "adx": 9.0,
+    "lg_strength": 0.0,
+    "rr_ratio": 0.0,
+    "atr_ratio": 6.1,
+    "pd_pct": 6.0,
+    "htf": 15.4,
+    "structure": 12.0,
+    "pd_zone": 3.6
   },
   "thresholds": {
     "rsi_max_buy": 70,
@@ -20,34 +20,34 @@
   },
   "symbol_performance": {
     "BTC_15m": {
-      "win_rate": 0.391,
-      "trades": 197,
-      "priority": 0.78
+      "win_rate": 0.393,
+      "trades": 201,
+      "priority": 0.79
     },
     "BTC_30m": {
-      "win_rate": 0.353,
-      "trades": 17,
-      "priority": 0.71
+      "win_rate": 0.333,
+      "trades": 18,
+      "priority": 0.67
     },
     "BTC_5m": {
-      "win_rate": 0.421,
-      "trades": 235,
-      "priority": 0.84
+      "win_rate": 0.424,
+      "trades": 238,
+      "priority": 0.85
     },
     "ETH_15m": {
-      "win_rate": 0.412,
-      "trades": 194,
-      "priority": 0.82
+      "win_rate": 0.404,
+      "trades": 198,
+      "priority": 0.81
     },
     "ETH_30m": {
-      "win_rate": 0.455,
-      "trades": 22,
-      "priority": 0.91
+      "win_rate": 0.462,
+      "trades": 26,
+      "priority": 0.92
     },
     "ETH_5m": {
-      "win_rate": 0.349,
-      "trades": 261,
-      "priority": 0.7
+      "win_rate": 0.354,
+      "trades": 268,
+      "priority": 0.71
     },
     "EURUSD_15m": {
       "win_rate": 0.39,
@@ -75,14 +75,14 @@
       "priority": 0.5
     },
     "XAGUSD_15m": {
-      "win_rate": 0.2,
-      "trades": 10,
+      "win_rate": 0.167,
+      "trades": 12,
       "priority": 0.5
     },
     "XAGUSD_5m": {
-      "win_rate": 0.353,
-      "trades": 34,
-      "priority": 0.71
+      "win_rate": 0.333,
+      "trades": 39,
+      "priority": 0.67
     },
     "XAUUSD_15m": {
       "win_rate": 0.4,
@@ -96,6 +96,6 @@
     }
   },
   "blend_factor": 20,
-  "updated_at": "2026-10-19T08:55:26.353455",
+  "updated_at": "2026-11-10T07:47:25.602366",
   "source": "ml_retrain"
 }

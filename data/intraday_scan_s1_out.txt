@@ -1,0 +1,92 @@
+ (all three stages written before any result was computed)
+  Data     Binance BTCUSDT 1m 09/2019 -> 10/2026 (data/binance_1m_2019 + data/binance_1m), on a full
+           minute grid (missing minutes: price carried, volume 0).
+  Stage 1  DISCOVERY 01/10/2019 -> 31/12/2022 only (this script). Later data is not used here.
+  Stage 2  VALIDATION 2023-2024: only promoted signals, turned into trading rules, net of costs.
+  Stage 3  FINAL TEST 2025 -> 10/2026 BTC, plus ETH and gold where the signal exists; run ONCE.
+
+  Signals (all from data up to the minute's close; sigma = std of 1-min log returns, last 24 h):
+    mom_k     past return over k = 1, 5, 15, 60, 240 min, in sigma*sqrt(k)   (momentum / reversal)
+    ofi_k     taker-buy imbalance (2*takerbuy - volume)/volume over k = 5, 15, 60 min (order flow)
+    volshock  log(15-min volume / its 24-h average) x sign of the 15-min return   (volume shocks)
+    vwap      distance from today's VWAP (since 00:00 UTC) in sigma*sqrt(minutes)  (needs >= 30 min)
+  Targets: forward log return over h = 5, 15, 60 minutes from the minute's close, in bps.
+  Measures (discovery period):
+    deciles of each signal; EDGE = half the spread between the top and bottom decile's mean forward
+    return, signed in the profitable direction (= gross bps per trade of "long one extreme, short
+    the other"); same per calendar year 2020, 2021, 2022 with the discovery cut-offs;
+    monthly rank correlation (IC) between signal and forward return -> t = mean / (sd / sqrt(months)).
+  PROMOTION to stage 2 (all required):
+    P1 EDGE >= 2 x cost = 2.4 bps
+    P2 same direction in each of 2020, 2021 and 2022, each year's edge >= 1.2 bps
+    P3 |monthly IC t| >= 3
+  Seasonality, same rule: mean return of each UTC hour (hh:00 -> hh+1:00, one per day) and of the
+    30 minutes before each funding time (00/08/16 UTC) split by the sign of the last funding rate:
+    promoted if |mean| >= 2.4 bps, same sign in 2020/2021/2022 (each >= 1.2 bps), |t over days| >= 3.
+==============================================================================================================
+BTC: 3,732,772 real minutes, grid 3,735,360; discovery minutes 1,710,720
+
+SIGNALS (discovery 10/2019-12/2022). EDGE = gross bps per trade at the extreme deciles; cost 1.19 bps
+  signal       h    EDGE   dir    2020   2021   2022    IC t  promoted
+  mom_1        5   +0.33  fade top  +0.72  +0.30  -0.17   -10.3  
+  mom_1       15   +0.57  fade top  +0.95  +0.51  +0.17   -12.6  
+  mom_1       60   +0.76  fade top  +1.29  +1.03  +0.03   -13.8  
+  mom_5        5   +1.00  fade top  +1.28  +1.36  +0.27   -11.9  
+  mom_5       15   +0.94  fade top  +1.11  +1.37  +0.46   -12.8  
+  mom_5       60   +1.51  fade top  +1.96  +2.99  -0.06   -14.2  
+  mom_15       5   +0.68  fade top  +0.88  +0.91  +0.23   -15.9  
+  mom_15      15   +1.12  fade top  +0.77  +2.94  -0.26   -15.5  
+  mom_15      60   +1.36  fade top  +1.79  +3.49  -0.82   -13.0  
+  mom_60       5   +0.47  fade top  +0.68  +0.82  +0.04   -23.7  
+  mom_60      15   +0.62  fade top  +0.90  +1.32  -0.04   -17.3  
+  mom_60      60   +0.51  fade top  +2.45  -0.38  +0.54    -9.0  
+  mom_240      5   +0.11  fade top  +0.08  +0.34  +0.06   -13.9  
+  mom_240     15   +0.02  fade top  -0.21  +0.54  +0.13   -12.2  
+  mom_240     60   +0.57  long top  +2.01  -0.31  -1.46    -9.7  
+  ofi_5        5   +0.55  fade top  +0.53  +0.75  +0.15   -13.8  
+  ofi_5       15   +0.69  fade top  +0.46  +1.02  +0.37   -11.8  
+  ofi_5       60   +1.19  fade top  +0.64  +2.40  +0.40    -9.7  
+  ofi_15       5   +0.35  fade top  +0.21  +0.64  +0.12   -13.5  
+  ofi_15      15   +0.56  fade top  +0.07  +1.48  +0.17   -10.2  
+  ofi_15      60   +1.18  fade top  +0.06  +2.47  +1.28    -8.3  
+  ofi_60       5   +0.27  fade top  +0.09  +0.51  +0.35   -12.4  
+  ofi_60      15   +0.59  fade top  +0.05  +1.18  +1.14    -9.9  
+  ofi_60      60   +1.04  fade top  +0.35  +0.06  +3.82    -7.2  
+  volshock     5   +0.09  long top  +0.07  -0.22  +0.21    +0.8  
+  volshock    15   +0.48  long top  +0.55  -0.08  +0.59    +3.2  
+  volshock    60   +0.90  long top  +0.06  +0.68  +1.52    +3.0  
+  vwap         5   +0.14  fade top  +0.28  +0.41  +0.01   -13.0  
+  vwap        15   +0.02  long top  -0.14  -0.69  +0.13   -11.3  
+  vwap        60   +1.33  long top  +1.76  -0.17  +0.00    -7.6  
+
+SEASONALITY: mean return of each UTC hour (one observation per day), bps
+  00:00   -1.66  ( -1.60  +0.74  -3.02)  t  -0.6  
+  01:00   +0.39  ( -0.00  +4.70  -4.68)  t  +0.2  
+  02:00   -3.43  ( +2.02 -10.24  -1.68)  t  -1.4  
+  03:00   -3.67  ( -0.07  -6.40  -3.12)  t  -1.8  
+  04:00   -2.11  ( -7.14  -0.23  +1.38)  t  -1.2  
+  05:00   +0.70  ( -0.63  +0.94  +3.50)  t  +0.4  
+  06:00   +1.22  ( +4.14  +4.35  -2.54)  t  +0.6  
+  07:00   +3.23  ( +4.09  +4.04  +3.30)  t  +1.6  
+  08:00   +0.08  ( -0.58  +2.25  -0.30)  t  +0.0  
+  09:00   -1.95  ( +0.95  -4.53  -2.00)  t  -0.9  
+  10:00   +1.40  ( -2.91  +3.88  +2.19)  t  +0.5  
+  11:00   -0.96  ( +0.30  -3.09  -0.35)  t  -0.5  
+  12:00   +2.09  ( +5.15  +4.28  -4.17)  t  +0.7  
+  13:00   +4.00  ( +7.78  +9.97  -4.27)  t  +1.6  
+  14:00   -2.36  ( +1.05 -13.81  +4.63)  t  -0.9  
+  15:00   +2.65  ( +4.99  +1.93  -0.45)  t  +1.0  
+  16:00   +1.09  ( +0.53  +1.88  -1.60)  t  +0.4  
+  17:00   -3.58  ( +2.70  -2.37 -12.22)  t  -1.8  
+  18:00   +0.21  ( -1.24  +2.89  -0.48)  t  +0.1  
+  19:00   +1.56  ( +5.91  -1.42  -1.14)  t  +0.7  
+  20:00   +2.69  ( +6.90  -1.32  +6.20)  t  +1.1  
+  21:00   +4.99  ( +9.92 +11.73  -6.31)  t  +2.2  
+  22:00   +2.23  ( +4.84  -0.90  +2.19)  t  +1.1  
+  23:00   -3.00  ( -9.01  +3.55  -3.21)  t  -1.1  
+
+FUNDING TIME: return of the 30 minutes before 00/08/16 UTC, by the sign of the last funding rate, bps
+  funding > 0 (longs pay)    n= 3023   -0.44  ( +0.53  -0.01  -2.29)  t  -0.4  
+  funding < 0 (shorts pay)   n=  541   +4.06  ( +5.20  +0.26  +4.29)  t  +1.6  
+
+PROMOTED TO STAGE 2: no signal

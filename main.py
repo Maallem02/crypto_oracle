@@ -53,6 +53,7 @@ from features.smc.router     import router as smc_router
 from features.trading.router import router as trading_router, auto_scan, scalp_auto_scan, manage_open_positions
 from features.zones.router   import router as zones_router
 from features.dashboard.router import router as dashboard_router
+from features.pumpfun.router   import router as pumpfun_router
 
 app = FastAPI(
     title=f"CryptoOracle API [{runtime.instance}]",
@@ -136,6 +137,22 @@ def startup():
     from features.daily_trend.spot_runner import spot_job
     scheduler.add_job(spot_job,              'interval', minutes=5,  id='dts_scan',
                       coalesce=True, misfire_grace_time=120)
+    # Co-pilote Volume Profile : alertes VAH / VAL sur BTC et l'or, décisions de
+    # l'utilisateur enregistrées — n'ouvre AUCUN ordre (features/vp_copilot/runner.py)
+    # Depuis le 08/11, chaque alerte est aussi tradée par le bot VP sur le compte
+    # démo (son setup "copilot") : le co-pilote appelle on_alert, l'ordre part du bot VP.
+    import features.vp_copilot.runner as _cp_runner
+    from features.volume_profile.runner import take_copilot_alert
+    _cp_runner.on_alert = take_copilot_alert
+    from features.vp_copilot.runner import cp_job
+    scheduler.add_job(cp_job,                'interval', minutes=1,  id='cp_scan',
+                      coalesce=True, misfire_grace_time=30)
+    # Pump.fun, étape 1 : enregistreur de données gratuites (nouveaux jetons,
+    # graduations, bougies GeckoTerminal) — aucun portefeuille, aucun ordre
+    # (features/pumpfun/recorder.py, base à part data/pumpfun/pumpfun.db)
+    from features.pumpfun.recorder import pf_job
+    scheduler.add_job(pf_job,                'interval', minutes=1,  id='pf_scan',
+                      coalesce=True, misfire_grace_time=30, max_instances=1)
     scheduler.add_job(_zone_weekly_retrain,  'cron',     day_of_week='sun', hour=2, minute=0,
                       id='zone_retrain',     coalesce=True, misfire_grace_time=3600)
     scheduler.start()
@@ -150,6 +167,7 @@ app.include_router(smc_router)
 app.include_router(trading_router)
 app.include_router(zones_router)
 app.include_router(dashboard_router)
+app.include_router(pumpfun_router)
 
 @app.get("/")
 def root():

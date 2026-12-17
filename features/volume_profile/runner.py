@@ -36,10 +36,32 @@ Seules règles d'EXÉCUTION communes, dans place_trade, qui ne lient pas les deu
 bots : rejet d'un signal périmé (prix parti > 3x le risque), distance minimale
 des stops exigée par le broker, et pour les métaux la fenêtre de rollover
 (23:45-00:30) et l'ouverture du lundi avant 02:00, où le spread explose.
+
+SETUPS DU CO-PILOTE (2026-11-08, demande utilisateur : « put that exact same
+system in VP strategy and let it work on the demo account », anciens setups
+remplacés, « trade every alert »). Setup "copilot" : chaque alerte du co-pilote
+(features/vp_copilot, BTC + or) est tradée par ce bot, sur le compte démo, avec
+les règles EXACTES du test : stop de l'alerte, objectif = POC (niveau gardé,
+pas 2R), fermeture au marché 24 h après la clôture de la bougie. Aucun des
+filtres VP ci-dessous (pause news, spread, premier par bord, zone étroite,
+fermeture avant news) ne s'applique : ils ne sont pas dans le test. La réponse
+Take / Skip de l'utilisateur ne change rien au bot. Taille : risk_pct, ou le
+lot minimum si même lui risque plus (plafond risk_cap_pct). Le co-pilote
+n'envoie toujours aucun ordre : main.py lui passe take_copilot_alert, appelé
+une fois par alerte créée. Commentaire MT5 "VP-CP buy #12".
+
+SETUP "lvn" (2026-12-14, demande utilisateur : « use them in take decisions and open
+trades », choix « Add LVN trades ») : les alertes LVN du co-pilote (règle F du test
+HVN / LVN : rejet M15 à une LVN, objectif = HVN, 24 h) sont tradées ici comme les
+alertes VAH / VAL, avec leur propre interrupteur. Le test enregistré de cette règle a
+ÉCHOUÉ (-0.11R par trade sur 7 ans) ; l'utilisateur l'a voulue quand même, sur DÉMO.
+Mêmes sorties (stop et HVN de l'alerte, 24 h), même taille, mêmes exceptions aux
+filtres VP que "copilot". Commentaire MT5 "VP-LVN sell #70".
 """
 import json
 import os
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import MetaTrader5 as mt5
 
@@ -51,19 +73,22 @@ from features.trading.risk_manager import VP_MAGIC
 from features.volume_profile.profile import compute_profile
 from features.volume_profile.strategy import (MAX_RISK, MIN_RISK, RR, atr_series, detect,
                                               detect_va_reversal)
+from features.vp_copilot.runner import HOLD as CP_HOLD
 
 # ── réglages du bot Volume Profile — modifiables depuis l'app ────────────────
 # Valeurs par défaut au tout premier démarrage uniquement. Ensuite tout vient de
 # vp_state.json, écrit par POST /trading/vp/settings (onglet VP de l'app), et
 # s'applique au scan suivant (< 1 min), sans redémarrage ni arrêt du bot.
-SETUPS = ("poc_bounce", "va_reversal", "va_breakout")
+SETUPS = ("poc_bounce", "va_reversal", "va_breakout", "copilot", "lvn")
+ALERT_SETUPS = ("copilot", "lvn")   # setups tradés depuis une alerte du co-pilote (voir le docstring)
 DEFAULT_SETTINGS = {
     "symbols": ["BTC", "ETH", "XAGUSD"],                       # ceux du replay
     "lot_sizes": {"BTC": 0.02, "ETH": 0.50, "XAGUSD": 0.01},   # copiés de l'app le 2026-09-24
     "risk_cap_pct": 15.0,     # un trade VP ne peut risquer plus de X % du solde
     "daily_loss_pct": 0.0,    # 0 = désactivé ; sinon plus de nouveau trade VP
                               # jusqu'à minuit UTC une fois la perte VP du jour atteinte
-    "setups": {s: True for s in SETUPS},
+    # "copilot" et "lvn" éteints par défaut : ils s'allument dans l'app (voir le docstring)
+    "setups": {s: s not in ALERT_SETUPS for s in SETUPS},
     # Positions VP simultanées par symbole. Demande du 2026-09-25 ("plus d'un
     # trade sur le même symbole"). Replay 60 j, re-entry + breakout, 2R fixe :
     # 1 = +1.0R, 1 achat + 1 vente = -6.4R, max 2 = -15.8R, max 3 = -26.9R -
@@ -144,7 +169,8 @@ MAX_PER_SYMBOL_RANGE = (1, 5)
 SIGNAL_TF = mt5.TIMEFRAME_M15         # bougies des signaux (vidéo : intraday)
 SIGNAL_TF_SEC = 15 * 60
 PROFILE_TF = mt5.TIMEFRAME_M1         # bougies du profil de la session précédente
-SETUP_CODE = {"poc_bounce": "POC", "va_reversal": "REV", "va_breakout": "BRK"}
+SETUP_CODE = {"poc_bounce": "POC", "va_reversal": "REV", "va_breakout": "BRK", "copilot": "CP", "lvn": "LVN"}
+ALERT_COMMENTS = ("VP-CP", "VP-LVN")  # positions ouvertes depuis une alerte : sortie 24 h, pas de fermeture news
 
 UTC = timezone.utc
 _STATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vp_state.json")
@@ -500,7 +526,7 @@ def _log(symbol, status, *, setup=None, direction=None, reason=None, sig=None,
          setup or (sig.setup if sig else None), direction or (sig.direction if sig else None),
          status, reason, trig, entry, sl, tp,
          prof.poc if prof else None, prof.vah if prof else None, prof.val if prof else None,
-         (1 if prof.closed_inside else 0) if prof else None,
+         None if prof is None or prof.closed_inside is None else (1 if prof.closed_inside else 0),
          ticket, json.dumps(data, default=str)))
     conn.commit()
     conn.close()
@@ -557,7 +583,8 @@ def update_outcomes():
         last = max(outs, key=lambda d: d.time)
         exit_kind = ("tp" if "[tp" in (last.comment or "").lower() else
                      "sl" if "[sl" in (last.comment or "").lower() else
-                     "news" if "news" in (last.comment or "").lower() else "other")
+                     "news" if "news" in (last.comment or "").lower() else
+                     "time" if "24h" in (last.comment or "").lower() else "other")
         conn.execute("UPDATE vp_log SET outcome=?, profit=?, closed_at=?, "
                      "data=json_set(COALESCE(data,'{}'), '$.exit', ?) WHERE id=?",
                      (1 if profit > 0 else 0, round(profit, 2),
@@ -590,8 +617,8 @@ def close_before_news(minutes: int) -> list:
     rev = {v: k for k, v in SYMBOL_MAP.items()}
     closed = []
     for p in mt5.positions_get() or []:
-        if p.magic != VP_MAGIC:
-            continue
+        if p.magic != VP_MAGIC or (p.comment or "").startswith(ALERT_COMMENTS):
+            continue                                   # alertes du co-pilote : sorties du test seulement
         sym = rev.get(p.symbol, p.symbol)
         try:
             ev = upcoming_high_event(sym, minutes)
@@ -670,6 +697,7 @@ def vp_scan() -> None:
     close_before = int(s.get("news_close_before_min", 15) or 0)
     if close_before > 0:
         close_before_news(close_before)
+    copilot_time_stops(now_utc)                # sortie 24 h des trades du co-pilote
 
     # ── perte journalière du bot VP (optionnelle, 0 = désactivée) ────────────
     # Ne compte que les trades VP. Une fois atteinte, plus de NOUVEAU trade VP
@@ -830,6 +858,129 @@ def vp_scan() -> None:
             print(f"{tag}: order refused — {res.get('reason')}")
             _log(symbol, "rejected", sig=sig, prof=prof, prev_day=prev_day,
                  reason=f"order refused: {res.get('reason')}")
+
+
+# ── setups du co-pilote (voir le docstring) ──────────────────────────────────
+def _copilot_lot(su: str, mt5sym: str, side: str, price: float, stop: float, s: dict) -> tuple:
+    """(lot, plafond de risque pour place_trade, note) ou (None, None, raison).
+    Lot manuel du symbole s'il y en a un, sinon risk_pct ; si même le lot minimum
+    risque plus, le lot minimum (choix de l'utilisateur le 08/11 : « trade every
+    alert »), tant qu'il reste sous risk_cap_pct."""
+    cap_pct = float(s.get("risk_cap_pct") or 15.0)
+    manual = float((s.get("manual_lots") or {}).get(su, 0) or 0)
+    if manual > 0:
+        return manual, cap_pct / 100.0, "manual lot"
+    if s.get("sizing_mode", "fixed") != "risk":
+        lot = float((s.get("lot_sizes") or {}).get(su, 0) or 0)
+        return (lot, cap_pct / 100.0, "fixed lot") if lot > 0 else (None, None, f"no lot size set for {su}")
+    pct = float(s.get("risk_pct", 1.0))
+    lot, info = size_by_risk(mt5sym, side, price, stop, pct)
+    if lot is not None:
+        return lot, pct * 1.10 / 100.0, f"{pct:g}% risk"
+    if not info.get("min_lot"):
+        return None, None, info.get("reason", "position size unavailable")
+    if info["min_lot_risk_pct"] > cap_pct:
+        return None, None, (f"even the smallest lot risks {info['min_lot_risk_pct']:.1f}% "
+                            f"(above the {cap_pct:g}% risk cap)")
+    return info["min_lot"], cap_pct / 100.0, (f"smallest lot, {info['min_lot_risk_pct']:.1f}% risk, "
+                                               f"above {pct:g}%")
+
+
+def take_copilot_alert(alert_id: int) -> str:
+    """Trade une alerte du co-pilote (setup "copilot"), une seule fois. Appelé
+    par le co-pilote juste après avoir créé l'alerte (branché dans main.py).
+    -> courte phrase affichée dans l'app à côté de l'alerte."""
+    s = vp_state["settings"]
+    if not vp_state["enabled"]:
+        return "VP bot off - not traded"
+    ensure_mt5()
+    _ensure_ready()
+    conn = get_db()
+    a = conn.execute("SELECT * FROM cp_alerts WHERE id=?", (int(alert_id),)).fetchone()
+    conn.close()
+    if a is None:
+        return f"VP bot: alert #{alert_id} not found"
+    keys = a.keys()
+    is_lvn = "setup" in keys and a["setup"] == "lvn"
+    setup = "lvn" if is_lvn else "copilot"
+    if not (s.get("setups") or {}).get(setup):
+        return ("LVN setup off in the VP bot - not traded" if is_lvn
+                else "co-pilot setups off in the VP bot - not traded")
+    code = SETUP_CODE[setup]
+    su, side, tc = a["symbol"].upper(), a["side"], int(a["bar_ts"])   # bar_ts = clôture M15
+    mt5sym = SYMBOL_MAP.get(su)
+    where = (f"LVN {a['lvn']:.2f}" if is_lvn and a["lvn"] is not None else
+             ("VAL" if side == "buy" else "VAH"))
+    sig = SimpleNamespace(
+        setup=setup, direction=side, entry=a["entry"], sl=a["stop"], tp=a["target"],
+        trigger_time=tc - SIGNAL_TF_SEC,
+        reason=f"co-pilot alert #{a['id']}: {side.upper()} at {where} ({a['kind']})",
+        detail={"cp_alert": a["id"], "cp_tc": tc, "atr": a["atr"], "reward_r": a["reward_r"],
+                "rule_fill": a["fill"], "risk_dist": a["risk_dist"]} | ({"lvn": a["lvn"]} if is_lvn else {}))
+    prof = SimpleNamespace(poc=a["poc"], vah=a["vah"], val=a["val"], closed_inside=None)
+    key = f"{su}|{setup}|{side}|{datetime.fromtimestamp(sig.trigger_time, UTC).isoformat()}"
+    if key in _handled:
+        return "VP bot: already handled"
+    _handled.add(key)
+    tag = f"[VP-{code}] {su} {side} #{a['id']}"
+
+    def refuse(why):
+        print(f"{tag}: not taken — {why}")
+        _log(su, "rejected", sig=sig, prof=prof, reason=why)
+        return f"VP bot: not traded - {why}"
+
+    if mt5sym is None:
+        return refuse(f"{su} unknown to the executor")
+    if su not in (s.get("symbols") or []):
+        return refuse(f"{su} is not in the VP bot's symbols")
+    if vp_state.get("paused"):
+        return refuse(vp_state["paused"])
+    tick = mt5.symbol_info_tick(mt5sym)
+    price = (tick.ask if side == "buy" else tick.bid) if tick is not None else a["fill"]
+    lot, cap, note = _copilot_lot(su, mt5sym, side, price, a["stop"], s)
+    if lot is None:
+        return refuse(note)
+    res = place_trade(
+        symbol=su, action=side, entry=a["entry"], sl=a["stop"], tp1=a["target"],
+        confidence=0.5, fixed_lot=lot, magic=VP_MAGIC, comment=f"VP-{code} {side} #{a['id']}",
+        risk_cap_pct=cap, keep_sl=True, keep_tp=True,       # stop et objectif (POC / HVN) aux niveaux de l'alerte
+        max_per_symbol=int(s.get("max_per_symbol") or 1),
+    )
+    if not res.get("success"):
+        return refuse(f"order refused: {res.get('reason')}")
+    print(f"{tag}: TAKEN ticket {res.get('ticket')} {res.get('volume')} lot @ {res.get('price')} "
+          f"SL {res.get('sl')} TP {res.get('tp')} ({note})")
+    _log(su, "taken", sig=sig, prof=prof, reason=f"{sig.reason} - {note}", ticket=res.get("ticket"), fill=res)
+    return f"VP bot: {side.upper()} {res.get('volume'):g} lot placed ({note})"
+
+
+def copilot_time_stops(now_utc: datetime) -> list:
+    """Sortie au temps du test : une position du co-pilote encore ouverte 24 h
+    après la clôture de sa bougie est fermée au marché. -> tickets fermés."""
+    pos = [p for p in (mt5.positions_get() or [])
+           if p.magic == VP_MAGIC and (p.comment or "").startswith(ALERT_COMMENTS)]
+    if not pos:
+        return []
+    closed = []
+    conn = get_db()
+    for p in pos:
+        r = conn.execute("SELECT data FROM vp_log WHERE ticket=? AND setup IN ('copilot', 'lvn') AND status='taken'",
+                         (p.ticket,)).fetchone()
+        try:
+            tc = int(json.loads(r["data"] or "{}").get("cp_tc")) if r else int(p.time)
+        except (TypeError, ValueError):
+            tc = int(p.time)                       # heure d'ouverture (horloge serveur Exness = UTC)
+        if now_utc.timestamp() < tc + CP_HOLD:
+            continue
+        code = "VP-LVN" if (p.comment or "").startswith("VP-LVN") else "VP-CP"
+        res = close_partial(p, p.volume, f"{code} 24h")    # « 24h » : update_outcomes y lit une sortie au temps
+        if res["success"]:
+            closed.append(p.ticket)
+            print(f"[{code}] {p.symbol} #{p.ticket} closed after 24 h (test time exit) — P/L {p.profit:+.2f}")
+        else:
+            print(f"[{code}-ERR] {p.symbol} #{p.ticket} 24 h close failed: {res['reason']}")
+    conn.close()
+    return closed
 
 
 # ── statistiques ─────────────────────────────────────────────────────────────

@@ -1,0 +1,70 @@
+ (written before any result of this test was computed)
+  Data / universe / costs = the 23/10 basket test: Binance USDT coins incl. delisted; on the 1st of
+     each month the 10 coins with the highest median USDT volume over the previous 90 days; fee 0.1%
+     per side, +0.1% slippage per side for coins other than BTC/ETH; a delisted coin is sold at its
+     last close. A coin is traded only with >= 128 days of history. Start 01/03/2018. Decisions at
+     the 00:00 UTC close, trades at the next open. Spot, long only, no leverage (invested <= 100%).
+  Score (R. Carver, "Systematic Trading"): for each speed 8/32, 16/64, 32/128 days:
+     (EMA fast - EMA slow) / (price x daily volatility) x fixed scalar 5.3 / 3.75 / 2.65, capped +-20;
+     average of the 3 speeds x 1.15, capped at 20; below 0 -> 0 (long only). 10 = an average signal.
+  Size: invested fraction of a coin = IDM x 20% x (1/N) x (score/10) / volatility of the coin
+     volatility = 36-day exponentially weighted std of daily returns x sqrt(365); N = coins tradable
+     that day; IDM (diversification bonus) = 1/sqrt(w' rho w), w = 1/N, rho = correlations of daily
+     returns over the last 180 days (negatives -> 0), at most 2.5.
+     If the total is above 100%, all targets are cut in proportion.
+  Trading: daily; a coin is traded only if its gap to the target exceeds 10% of its size at score 10
+     (saves costs); score 0 -> sold completely. A coin that leaves the top 10 can only be reduced.
+  Tests are in % of capital (no minimum order); $200 / $1,000 / $5,000 with the $5 Binance minimum
+     are reported for information only.
+  Compared with:
+     A = the Daily Trend bot today (BTC + ETH, 2% risk per trade, 3% cap) - same code as on 23/10
+     H = control: same coins and sizing, score fixed at 10 (volatility-weighted holding, no trend
+         timing); H sells a coin that leaves the top 10.
+  T PASSES only if ALL hold (halves = 03/2018-12/2021 and 01/2022-now):
+     C1 Sharpe T >= Sharpe A, full period
+     C2 Sharpe T >= Sharpe A in both halves
+     C3 Sharpe T >= Sharpe A without 2021
+     C4 Sharpe T > Sharpe H in both halves (the trend timing adds value, not just holding crypto)
+     C5 at A's volatility, T's worst drop is at most 5 points deeper than A's
+     C6 with costs x2 (all coins), Sharpe T still >= Sharpe A
+     C7 neighbours keep >= 80% of T's Sharpe: top 5, top 20, faster speeds (4/16, 8/32, 16/64),
+        slower speeds (16/64, 32/128, 64/256; scalars 7.5 for 4/16, 1.87 for 64/256)
+================================================================================================================
+data: 127 coins ever in a top 20; days 3158 from 01/03/2018 to 22/10/2026
+tradable coins per day (top 10, >= 128 days of history): median 10, min 2; diversification bonus (IDM) median 1.24 (range 1.07-1.58)
+
+portfolio                               x money  per yr   worst    vol  Sharpe  Sh 18-21  Sh 22-26  Sh ex21
+A  Daily Trend bot (BTC+ETH)               6.60   24.4%  -18.1%  19.9%    1.19      1.72      0.54     1.07
+T  trend portfolio, top 10                 2.27    9.9%  -16.8%  11.5%    0.88      1.23      0.55     0.75
+H  control: vol-weighted holding         187.97   83.3%  -34.5% 3266.1%    0.34      0.74      0.46     0.36
+   BTC buy and hold                        7.46   26.2%  -76.6%  62.1%    0.69      0.89      0.47     0.64
+   T with costs x2                         2.16    9.3%  -17.3%  11.5%    0.83      1.19      0.48     0.69
+   T top 5                                 2.77   12.5%  -20.9%  13.7%    0.93      1.31      0.55     0.88
+   T top 20                                1.90    7.7%  -14.4%  10.2%    0.77      1.06      0.51     0.58
+   T faster speeds                         2.90   13.1%  -14.4%  12.0%    1.09      1.45      0.75     0.93
+   T slower speeds                         1.74    6.6%  -19.1%  11.6%    0.61      0.95      0.29     0.43
+
+T details: invested on average 12% of the money, 4.5 coins held, cap hit on 0 days, turnover 3.5x per year, costs 0.59% of the money per year
+T at A's volatility (x1.73): per yr +16.8%, worst drop -27.6% vs A -18.1%  (needs up to 20% invested on average)
+Sharpe T - A: -0.31, 90% range (30-day block bootstrap) -0.73..+0.13
+T profit by coin (x start money): best BNB +0.34, BTC +0.31, ETH +0.23, SOL +0.11, ADA +0.08, TRX +0.07, XRP +0.07, LINK +0.06
+                                worst SHIB -0.02, PAXG -0.02, LUNA -0.02, CHZ -0.01, ORDI -0.01, RUNE -0.01
+  BTC+ETH share of T's profit: 40%
+  years A: 2018:-4%  2019:+29%  2020:+106%  2021:+86%  2022:-10%  2023:+27%  2024:+19%  2025:+0%  2026:-2%
+  years T: 2018:-3%  2019:+13%  2020:+23%  2021:+30%  2022:-6%  2023:+9%  2024:+19%  2025:+3%  2026:+2%
+  years H: 2018:-29%  2019:+4%  2020:+49%  2021:+52%  2022:+6408%  2023:+33%  2024:+23%  2025:-2%  2026:+2%
+
+real account sizes, $5 Binance minimum order (information only):
+  $   200 -> $      390  per yr   8.0%  worst  -17.8%  Sharpe 0.76  buys skipped (< $5) 93%
+  $  1000 -> $     2257  per yr   9.9%  worst  -16.5%  Sharpe 0.88  buys skipped (< $5) 33%
+  $  5000 -> $    11339  per yr   9.9%  worst  -16.8%  Sharpe 0.88  buys skipped (< $5) 0%
+
+CRITERIA (written before the run)
+  C1 Sharpe T >= A                   NO
+  C2 both halves >= A                NO
+  C3 without 2021 >= A               NO
+  C4 T > H in both halves            yes
+  C5 drop at A's vol <= A + 5 pts    NO
+  C6 costs x2 still >= A             NO
+  C7 neighbours >= 80% of T          NO
+  -> FAIL

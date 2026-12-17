@@ -71,7 +71,7 @@ check("new lot saved, old lots kept for re-enabling later",
       s["lot_sizes"]["XAUUSD"] == 0.03 and s["lot_sizes"]["ETH"] == 0.5)
 check("risk cap and daily loss saved", s["risk_cap_pct"] == 10 and s["daily_loss_pct"] == 20)
 check("POC bounce off, the other setups untouched",
-      s["setups"] == {"poc_bounce": False, "va_reversal": True, "va_breakout": True})
+      s["setups"] == {"poc_bounce": False, "va_reversal": True, "va_breakout": True, "copilot": False, "lvn": False})
 saved = json.load(open(SCRATCH))
 check("written to disk", saved["settings"]["symbols"] == ["BTC", "XAUUSD"])
 en, reloaded = R._load_state()

@@ -1,0 +1,78 @@
+ (written before any result was computed)
+  Symbols  the 4 live VP symbols. BTC, ETH: Binance 1m (profile weighted by trade count, the
+           closest to Exness tick volume), spread 0.0119% / 0.043% of price. Gold, USDJPY:
+           Exness M1 from the bots' MT5 (tick volume, each bar's own spread), no entries in
+           the executor's windows (Monday < 02:00 UTC, 23:45-00:30 UTC).
+  Signals  the bot's own code: previous UTC day profile (compute_profile, 60 rows, 70%),
+           M15 bars, production detectors va_reversal (with the live room >= 1R rule),
+           poc_bounce, va_breakout, plus the user's "confirm" setup (M15 rejection / engulfing
+           at VAH or VAL, stop beyond the last 2 candles + 0.1 ATR, 0.25-4 ATR).
+           Entry at the trigger close; buys pay the spread at entry, sells at exit; stop first
+           when stop and target share a minute; gaps fill at the open; 96 h max hold;
+           one position at a time per symbol.
+  Grid     (6 x 7 x 24 = 1,008 settings per symbol)
+           setups:  re-entry | POC bounce | breakout | confirm | re-entry+POC (live) |
+                    re-entry+confirm
+           filter:  none | spread < 10% of the stop | first per edge | with the H4 trend
+                    (H4 close vs EMA50) | against the H4 trend | no entries 00-06 UTC |
+                    spread + first (live)
+           stop:    the setup's stop, + 0.25 ATR, + 0.5 ATR
+           target:  1R, 1.5R, 2R, 3R;   breakeven at +1R: no / yes
+  Walk-forward, 4 folds: choose on 12 months, trade the next 6 months:
+           train 10/2023-10/2024 -> test 10/2024-04/2025, ... , test 04/2026-10/2026.
+           Choice per symbol: the setting with the highest total R in training among those
+           with >= 30 training trades; the symbol is NOT traded in that test window unless
+           that best setting's training total and average are > 0.
+  PASS only if ALL hold, on the 4 test windows pooled over the 4 symbols:
+           W1 at least 200 test trades
+           W2 average R > 0 with the 90% bootstrap range above 0
+           W3 at least 3 of the 4 test windows positive
+           W4 average R still > 0 with costs x 1.5 (same chosen settings)
+  Information only: per symbol results, the training-vs-test gap, which settings were chosen,
+           and the live settings (re-entry+POC, spread+first, 2R) on the same test windows.
+==============================================================================================================
+
+BTC: 1,588,320 M1 bars, 5111 signals (va_reversal 1596, poc_bounce 424, va_breakout 708, confirm 2383), 18s
+  fold 1: chose [confirm, spread<10%, stop+0.0ATR, 3.0R]  training 456 trades avg +0.181R -> TEST  224 trades, avg +0.171R (90% -0.034..+0.369), total  +38.2R | live settings in the test:  119 trades, avg -0.092R (90% -0.294..+0.109), total  -11.0R
+  fold 2: chose [confirm, spread<10%, stop+0.0ATR, 3.0R]  training 457 trades avg +0.151R -> TEST  211 trades, avg -0.147R (90% -0.336..+0.043), total  -31.0R | live settings in the test:  141 trades, avg +0.085R (90% -0.106..+0.277), total  +12.0R
+  fold 3: chose [re-entry+confirm, first per edge, stop+0.0ATR, 3.0R, BE@1R]  training 371 trades avg +0.159R -> TEST  172 trades, avg +0.151R (90% -0.035..+0.343), total  +26.0R | live settings in the test:  131 trades, avg +0.131R (90% -0.075..+0.337), total  +17.1R
+  fold 4: chose [re-entry+confirm, first per edge, stop+0.0ATR, 3.0R, BE@1R]  training 360 trades avg +0.153R -> TEST  183 trades, avg +0.117R (90% -0.063..+0.298), total  +21.4R | live settings in the test:  127 trades, avg -0.055R (90% -0.244..+0.157), total   -7.0R
+  BTC all test windows:  790 trades, avg +0.069R (90% -0.028..+0.164), total  +54.6R
+
+ETH: 1,588,320 M1 bars, 4745 signals (va_reversal 1580, poc_bounce 359, va_breakout 641, confirm 2165), 18s
+  fold 1: chose [re-entry+confirm, against H4 trend, stop+0.5ATR, 3.0R, BE@1R]  training 283 trades avg +0.102R -> TEST  136 trades, avg +0.029R (90% -0.176..+0.243), total   +4.0R | live settings in the test:   91 trades, avg +0.071R (90% -0.171..+0.323), total   +6.5R
+  fold 2: chose [confirm, spread<10%, stop+0.0ATR, 3.0R]  training 266 trades avg +0.138R -> TEST  156 trades, avg +0.077R (90% -0.154..+0.333), total  +12.0R | live settings in the test:   86 trades, avg -0.128R (90% -0.372..+0.116), total  -11.0R
+  fold 3: chose [confirm, spread<10%, stop+0.0ATR, 3.0R, BE@1R]  training 346 trades avg +0.145R -> TEST  153 trades, avg -0.026R (90% -0.209..+0.163), total   -4.0R | live settings in the test:   81 trades, avg -0.222R (90% -0.444..+0.037), total  -18.0R
+  fold 4: chose [breakout, with H4 trend, stop+0.5ATR, 3.0R, BE@1R]  training 107 trades avg +0.271R -> TEST   40 trades, avg -0.175R (90% -0.525..+0.200), total   -7.0R | live settings in the test:   79 trades, avg -0.051R (90% -0.316..+0.215), total   -4.0R
+  ETH all test windows:  485 trades, avg +0.010R (90% -0.105..+0.132), total   +5.0R
+
+XAU: 1,092,238 M1 bars, 2828 signals (va_reversal 900, poc_bounce 269, va_breakout 545, confirm 1114), 21s
+  fold 1: chose [breakout, spread<10%, stop+0.25ATR, 3.0R]  training 135 trades avg +0.270R -> TEST   55 trades, avg +0.271R (90% -0.130..+0.710), total  +14.9R | live settings in the test:   87 trades, avg -0.069R (90% -0.310..+0.172), total   -6.0R
+  fold 2: chose [breakout, with H4 trend, stop+0.25ATR, 3.0R]  training 82 trades avg +0.479R -> TEST   46 trades, avg +0.043R (90% -0.391..+0.478), total   +2.0R | live settings in the test:   77 trades, avg -0.087R (90% -0.342..+0.169), total   -6.7R
+  fold 3: chose [breakout, spread<10%, stop+0.0ATR, 1.5R, BE@1R]  training 152 trades avg +0.203R -> TEST   68 trades, avg -0.000R (90% -0.228..+0.228), total   -0.0R | live settings in the test:   90 trades, avg -0.200R (90% -0.433..+0.033), total  -18.0R
+  fold 4: chose [confirm, against H4 trend, stop+0.25ATR, 3.0R]  training 134 trades avg +0.265R -> TEST   69 trades, avg +0.058R (90% -0.289..+0.407), total   +4.0R | live settings in the test:   98 trades, avg +0.102R (90% -0.143..+0.347), total  +10.0R
+  XAU all test windows:  238 trades, avg +0.088R (90% -0.085..+0.261), total  +20.9R
+
+USDJPY: 1,147,702 M1 bars, 3188 signals (va_reversal 957, poc_bounce 281, va_breakout 568, confirm 1382), 22s
+  fold 1: chose [breakout, none, stop+0.5ATR, 2.0R, BE@1R]  training 145 trades avg +0.174R -> TEST   82 trades, avg -0.029R (90% -0.268..+0.210), total   -2.4R | live settings in the test:   90 trades, avg +0.200R (90% -0.067..+0.467), total  +18.0R
+  fold 2: chose [re-entry+POC (live), no 00-06 UTC, stop+0.5ATR, 2.0R]  training 168 trades avg +0.182R -> TEST   80 trades, avg -0.161R (90% -0.409..+0.102), total  -12.9R | live settings in the test:   84 trades, avg +0.036R (90% -0.214..+0.321), total   +3.0R
+  fold 3: chose [re-entry+confirm, spread<10%, stop+0.0ATR, 2.0R]  training 309 trades avg +0.131R -> TEST  146 trades, avg -0.139R (90% -0.322..+0.046), total  -20.3R | live settings in the test:   72 trades, avg -0.253R (90% -0.503..+0.000), total  -18.2R
+  fold 4: chose [breakout, spread<10%, stop+0.5ATR, 3.0R]  training 124 trades avg +0.494R -> TEST   48 trades, avg +0.199R (90% -0.215..+0.632), total   +9.5R | live settings in the test:   41 trades, avg +0.729R (90% +0.336..+1.095), total  +29.9R
+  USDJPY all test windows:  356 trades, avg -0.073R (90% -0.199..+0.051), total  -26.0R
+
+==============================================================================================================
+POOLED TEST (optimised each fold): 1869 trades, avg +0.029R (90% -0.031..+0.090), total  +54.5R
+  test window 1:  497 trades, avg +0.110R (90% -0.007..+0.230), total  +54.7R
+  test window 2:  493 trades, avg -0.061R (90% -0.180..+0.065), total  -29.9R
+  test window 3:  539 trades, avg +0.003R (90% -0.098..+0.105), total   +1.7R
+  test window 4:  340 trades, avg +0.082R (90% -0.063..+0.231), total  +27.9R
+  costs x1.5: 1865 trades, avg +0.009R (90% -0.049..+0.070), total  +16.8R
+LIVE SETTINGS on the same test windows: 1494 trades, avg -0.002R (90% -0.060..+0.058), total   -3.4R
+optimisation gap: chosen settings averaged +0.219R in training vs +0.029R in the test
+
+CRITERIA (written before the run)
+  W1 >= 200 test trades            yes
+  W2 avg > 0, range above 0        NO
+  W3 >= 3 of 4 windows positive    yes
+  W4 costs x1.5 still positive     yes
+  -> FAIL
